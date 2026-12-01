@@ -1,0 +1,15 @@
+{
+  "name": "frankenstein",
+  "version": "0.1.0",
+  "description": "Merge multiple Git repos into one monorepo, interleaving their main histories by commit time",
+  "type": "module",
+  "bin": {
+    "frankenstein": "./src/cli.ts"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "engines": {
+    "bun": ">=1.0.0"
+  }
+}
