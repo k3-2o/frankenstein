@@ -29,12 +29,17 @@ function expectedTipTree(manifest: Manifest, repoName: string): string {
   return commits.at(-1).treeHash;
 }
 
+function prefixFor(manifest: Manifest, repoName: string): string {
+  const commit = manifest.plan.find((entry) => entry.repoName === repoName);
+  return commit.prefix ?? `${repoName}/`;
+}
+
 function verifyFinalTrees(manifest: Manifest, git: ReturnType<typeof gitIn>): void {
   const repoNames = [...new Set(manifest.plan.map((commit) => commit.repoName))];
 
   for (const repoName of repoNames) {
     const expected = expectedTipTree(manifest, repoName);
-    const actual = actualTipTree(git, repoName);
+    const actual = actualTipTree(git, prefixFor(manifest, repoName));
 
     if (expected !== actual) {
       throw new Error(
@@ -57,10 +62,11 @@ function verifyCommitOrder(manifest: Manifest, git: ReturnType<typeof gitIn>): v
     const expected = manifest.plan[index];
     const commitHash = actualHashes[index];
     const changedSubtree = changedTopLevelSubtree(git, commitHash, index);
+    const expectedTopLevel = prefixFor(manifest, expected.repoName).split("/")[0];
 
-    if (changedSubtree !== expected.repoName) {
+    if (changedSubtree !== expectedTopLevel) {
       throw new Error(
-        `commit order mismatch at position ${index}: expected a change under '${expected.repoName}', found '${changedSubtree ?? "none"}'`,
+        `commit order mismatch at position ${index}: expected a change under '${expectedTopLevel}', found '${changedSubtree ?? "none"}'`,
       );
     }
   }

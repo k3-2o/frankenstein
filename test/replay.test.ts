@@ -22,7 +22,7 @@ describe("replay", () => {
     const chainAlpha = collectChain(repoAlpha, "alpha");
     const chainBeta = collectChain(repoBeta, "beta");
     const plan = interleave([chainAlpha, chainBeta]);
-    const output = replay(plan, { alpha: repoAlpha, beta: repoBeta });
+    const output = replay(plan, { alpha: repoAlpha, beta: repoBeta }, { alpha: "alpha/", beta: "beta/" });
 
     const log = git(output, "log --format=%s");
     expect(log.trim().split("\n")).toEqual(["alpha two", "beta one", "alpha one"]);
@@ -37,7 +37,7 @@ describe("replay", () => {
     ]);
 
     const plan = interleave([collectChain(repoAlpha, "alpha"), collectChain(repoBeta, "beta")]);
-    const output = replay(plan, { alpha: repoAlpha, beta: repoBeta });
+    const output = replay(plan, { alpha: repoAlpha, beta: repoBeta }, { alpha: "alpha/", beta: "beta/" });
 
     expect(git(output, "ls-tree --name-only HEAD").trim().split("\n")).toEqual(["alpha", "beta"]);
     expect(git(output, "ls-tree --name-only HEAD:alpha").trim()).toBe("a.txt");
@@ -54,7 +54,7 @@ describe("replay", () => {
     ]);
 
     const plan = interleave([collectChain(repoAlpha, "alpha"), collectChain(repoBeta, "beta")]);
-    const output = replay(plan, { alpha: repoAlpha, beta: repoBeta });
+    const output = replay(plan, { alpha: repoAlpha, beta: repoBeta }, { alpha: "alpha/", beta: "beta/" });
 
     const alphaTipTree = git(repoAlpha, "rev-parse HEAD^{tree}").trim();
     const betaTipTree = git(repoBeta, "rev-parse HEAD^{tree}").trim();
@@ -78,8 +78,8 @@ describe("replay", () => {
     const planA = interleave([collectChain(first.alpha, "alpha"), collectChain(first.beta, "beta")]);
     const planB = interleave([collectChain(second.alpha, "alpha"), collectChain(second.beta, "beta")]);
 
-    const outputA = replay(planA, { alpha: first.alpha, beta: first.beta });
-    const outputB = replay(planB, { alpha: second.alpha, beta: second.beta });
+    const outputA = replay(planA, { alpha: first.alpha, beta: first.beta }, { alpha: "alpha/", beta: "beta/" });
+    const outputB = replay(planB, { alpha: second.alpha, beta: second.beta }, { alpha: "alpha/", beta: "beta/" });
 
     expect(git(outputA, "rev-parse HEAD")).toBe(git(outputB, "rev-parse HEAD"));
   });
@@ -98,7 +98,7 @@ describe("replay", () => {
     ]);
 
     const plan = interleave([collectChain(repoAlpha, "alpha")]);
-    const output = replay(plan, { alpha: repoAlpha });
+    const output = replay(plan, { alpha: repoAlpha }, { alpha: "alpha/" });
 
     expect(git(output, "log --format='%an|%ae|%cn|%ce'").trim()).toBe("Alice|alice@example.com|Bob|bob@example.com");
     expect(git(output, "log --format=%at").trim()).toBe(String(Math.floor(Date.parse("2026-02-03T04:05:06+01:00") / 1000)));

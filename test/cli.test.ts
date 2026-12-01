@@ -1,0 +1,104 @@
+import { describe, expect, test } from "bun:test";
+import { execSync, spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { createGitRepo } from "./fixture.ts";
+
+const cliPath = join(import.meta.dir, "..", "src", "cli.ts");
+
+function runCli(args: string[]): { stdout: string; exitCode: number } {
+  const result = spawnSync("bun", [cliPath, ...args], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  return { stdout: result.stdout ?? "", exitCode: result.status ?? -1 };
+}
+
+function oneCommitRepo(message: string, isoDate: string): string {
+  return createGitRepo([
+    { message, committerDate: isoDate, authorDate: isoDate },
+  ]);
+}
+
+describe("cli", () => {
+  test("plan prints interleaved sequence and writes nothing", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const beta = oneCommitRepo("beta one", "2026-01-01T11:00:00+01:00");
+
+    const { stdout, exitCode } = runCli(["plan", alpha, beta]);
+
+    expect(exitCode).toBe(0);
+    expect(stdout.indexOf("alpha one")).toBeLessThan(stdout.indexOf("beta one"));
+  });
+
+  test("merge builds monorepo and runs verify automatically", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const beta = oneCommitRepo("beta one", "2026-01-01T11:00:00+01:00");
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+
+    const { stdout, exitCode } = runCli(["merge", alpha, beta, "-o", outputDir]);
+
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain("verified");
+    const log = execSync(`git log --format=%s`, { cwd: outputDir, encoding: "utf8" }).trim().split("\n");
+    expect(log).toEqual(["beta one", "alpha one"]);
+  });
+
+  test("--layout packages nests project dirs under packages/", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+    const repoName = alpha.split("/").at(-1);
+
+    runCli(["merge", alpha, "-o", outputDir, "--layout", "packages"]);
+
+    const tree = execSync(`git ls-tree --name-only HEAD`, { cwd: outputDir, encoding: "utf8" }).trim();
+    expect(tree).toBe("packages");
+    expect(execSync(`git ls-tree --name-only HEAD:packages`, { cwd: outputDir, encoding: "utf8" }).trim())
+      .toBe(repoName);
+  });
+
+  test("--as name=path overrides prefix", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+
+    runCli(["merge", alpha, "-o", outputDir, "--as", `tools=${alpha}`]);
+
+    const tree = execSync(`git ls-tree --name-only HEAD`, { cwd: outputDir, encoding: "utf8" }).trim();
+    expect(tree).toBe("tools");
+  });
+
+  test("--manifest writes repo-prefix-tip record", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+    const repoName = alpha.split("/").at(-1);
+
+    runCli(["merge", alpha, "-o", outputDir, "--manifest"]);
+
+    const manifest = JSON.parse(execSync(`cat ${join(outputDir, "frankenstein.manifest.json")}`, { encoding: "utf8" }));
+    const sourceTip = execSync(`git rev-parse HEAD`, { cwd: alpha, encoding: "utf8" }).trim();
+    expect(manifest.sources).toHaveLength(1);
+    expect(manifest.sources[0].name).toBe(repoName);
+    expect(manifest.sources[0].prefix).toBe(`${repoName}/`);
+    expect(manifest.sources[0].tipHash).toBe(sourceTip);
+  });
+
+  test("sources remain read-only after merge", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const before = execSync(`git rev-parse HEAD`, { cwd: alpha, encoding: "utf8" });
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+
+    runCli(["merge", alpha, "-o", outputDir]);
+
+    const after = execSync(`git rev-parse HEAD`, { cwd: alpha, encoding: "utf8" });
+    expect(after).toBe(before);
+  });
+
+  test("verify command re-checks a monorepo", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+
+    runCli(["merge", alpha, "-o", outputDir, "--manifest"]);
+    const { exitCode } = runCli(["verify", outputDir]);
+
+    expect(exitCode).toBe(0);
+  });
+});

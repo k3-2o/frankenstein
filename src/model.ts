@@ -1,7 +1,8 @@
 export interface PlannedCommit {
   repoName: string;
   position: number;
-  originalHash: string;
+  prefix: string;
+  originalHash: string; string;
   treeHash: string;
   parentHash: string | null;
   authorName: string;

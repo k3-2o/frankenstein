@@ -121,16 +121,11 @@ function registerSourceObjects(target: GitRunner, sourceRepos: Record<string, st
   writeFileSync(alternatesPath, sourceObjectDirs.join("\n") + "\n");
 }
 
-export function replay(plan: PlannedCommit[], sourceRepos: Record<string, string>): string {
+export function replay(plan: PlannedCommit[], sourceRepos: Record<string, string>, prefixes: Record<string, string>): string {
   const outputPath = mkdtempSync(join(tmpdir(), "frankenstein-repo-"));
   const target = gitIn(outputPath);
   target(`init -b main`);
   registerSourceObjects(target, sourceRepos);
-
-  const prefixes = new Map<string, string>();
-  for (const repoName of Object.keys(sourceRepos)) {
-    prefixes.set(repoName, `${repoName}/`);
-  }
 
   let parentHash: string | null = null;
   let currentTree: string | null = null;
@@ -142,7 +137,7 @@ export function replay(plan: PlannedCommit[], sourceRepos: Record<string, string
     }
 
     const source = gitIn(sourcePath);
-    const prefix = prefixes.get(commit.repoName);
+    const prefix = prefixes[commit.repoName];
     const sourceTree = source(`rev-parse ${commit.originalHash}^{tree}`).trim();
 
     currentTree = withSubtreeAt(target, currentTree, prefix, sourceTree);

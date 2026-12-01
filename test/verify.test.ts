@@ -19,7 +19,7 @@ function twoRepoSetup() {
     { message: "beta one", files: { "b.txt": "b" }, committerDate: "2026-01-01T11:00:00+01:00", authorDate: "2026-01-01T11:00:00+01:00" },
   ]);
   const plan = interleave([collectChain(repoAlpha, "alpha"), collectChain(repoBeta, "beta")]);
-  const output = replay(plan, { alpha: repoAlpha, beta: repoBeta });
+  const output = replay(plan, { alpha: repoAlpha, beta: repoBeta }, { alpha: "alpha/", beta: "beta/" });
   return { plan, output };
 }
 
