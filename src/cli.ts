@@ -166,7 +166,9 @@ async function mergeCommand(
       }),
     ),
   };
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", {
+    mode: 0o444,
+  });
 
   if (arguments_.outputDir !== null) {
     console.log(`monorepo written to ${arguments_.outputDir} and verified`);

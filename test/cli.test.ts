@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { execSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { statSync } from "node:fs";
 import { createGitRepo } from "./fixture.ts";
 
 const cliPath = join(import.meta.dir, "..", "src", "cli.ts");
@@ -109,6 +110,17 @@ describe("cli", () => {
     expect(manifest.sources[0].prefix).toBe(`${repoName}/`);
     expect(manifest.sources[0].tipHash).toBe(sourceTip);
     expect(manifest.plan).toHaveLength(1);
+  });
+
+  test("manifest is written read-only", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+
+    runCli(["merge", alpha, "-o", outputDir]);
+
+    const mode =
+      statSync(join(outputDir, "frankenstein.manifest.json")).mode & 0o777;
+    expect(mode).toBe(0o444);
   });
 
   test("--as name=path overrides prefix", () => {
