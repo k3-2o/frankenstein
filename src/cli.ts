@@ -67,9 +67,17 @@ function repositoryName(path: string): string {
 
 function resolveSources(arguments_: CliArguments): SourceRepository[] {
   const sources: SourceRepository[] = [];
+  const seen = new Map<string, string>();
 
   for (const path of arguments_.paths) {
     const name = repositoryName(path);
+    const duplicate = seen.get(name);
+    if (duplicate !== undefined) {
+      fail(
+        `two source repos resolve to the same folder name '${name}': '${duplicate}' and '${path}'; use --as to rename one`,
+      );
+    }
+    seen.set(name, path);
     const override = [...arguments_.overrides.entries()].find(
       ([, overridePath]) => overridePath === path,
     );

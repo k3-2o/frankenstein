@@ -201,6 +201,24 @@ describe("cli", () => {
     expect(stdout).toContain("main");
   });
 
+  test("two repos with the same folder name fail with guidance", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    execSync(
+      `mkdir -p /tmp/collide-x && cp -r ${quote(alpha)} /tmp/collide-x/`,
+    );
+
+    const { stdout, exitCode } = runCli([
+      "merge",
+      alpha,
+      `/tmp/collide-x/${alpha.split("/").at(-1)}`,
+      "-o",
+      join("/tmp", `frankenstein-merge-${Date.now()}`),
+    ]);
+
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("same folder name");
+  });
+
   test("sources remain read-only after merge", () => {
     const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
     const before = execSync(`git rev-parse HEAD`, {
