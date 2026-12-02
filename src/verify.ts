@@ -26,11 +26,18 @@ function actualTipTree(git: ReturnType<typeof gitIn>, prefix: string): string {
 
 function expectedTipTree(manifest: Manifest, repoName: string): string {
   const commits = manifest.plan.filter((commit) => commit.repoName === repoName);
-  return commits.at(-1).treeHash;
+  const lastCommit = commits.at(-1);
+  if (lastCommit === undefined) {
+    throw new Error(`manifest has no commits for repo '${repoName}'`);
+  }
+  return lastCommit.treeHash;
 }
 
 function prefixFor(manifest: Manifest, repoName: string): string {
   const commit = manifest.plan.find((entry) => entry.repoName === repoName);
+  if (commit === undefined) {
+    throw new Error(`manifest has no commits for repo '${repoName}'`);
+  }
   return commit.prefix ?? `${repoName}/`;
 }
 

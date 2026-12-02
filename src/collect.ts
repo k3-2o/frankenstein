@@ -73,6 +73,7 @@ export function collectChain(repoPath: string, repoName?: string): CommitChain {
   const commits: PlannedCommit[] = rawCommits.map((commit, position) => ({
     repoName: name,
     position,
+    prefix: `${name}/`,
     originalHash: commit.hash,
     treeHash: commit.tree,
     parentHash: commit.parents[0] ?? null,

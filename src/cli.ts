@@ -52,6 +52,9 @@ function parseArguments(argv: string[]): CliArguments {
 
 function repositoryName(path: string): string {
   const lastSegment = path.split("/").filter((part) => part.length > 0).at(-1);
+  if (lastSegment === undefined) {
+    throw new Error(`cannot derive repository name from path '${path}'`);
+  }
   return lastSegment.replace(/\.git$/, "");
 }
 
@@ -70,7 +73,19 @@ function resolveSources(arguments_: CliArguments): SourceRepository[] {
 }
 
 function prefixFor(sources: SourceRepository[], name: string): string {
-  return sources.find((source) => source.name === name).prefix;
+  const source = sources.find((entry) => entry.name === name);
+  if (source === undefined) {
+    throw new Error(`no source repository named '${name}'`);
+  }
+  return source.prefix;
+}
+
+function tipHashFor(plan: PlannedCommit[], name: string): string {
+  const lastCommit = plan.filter((commit) => commit.repoName === name).at(-1);
+  if (lastCommit === undefined) {
+    throw new Error(`plan has no commits for repo '${name}'`);
+  }
+  return lastCommit.originalHash;
 }
 
 async function planCommand(sources: SourceRepository[]): Promise<void> {
@@ -117,7 +132,7 @@ async function mergeCommand(arguments_: CliArguments, sources: SourceRepository[
         name,
         path,
         prefix,
-        tipHash: plan.filter((commit) => commit.repoName === name).at(-1).originalHash,
+        tipHash: tipHashFor(plan, name),
       })),
       plan: plan.map(({ repoName, position, prefix, originalHash, treeHash, message }) => ({
         repoName,

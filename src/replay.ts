@@ -81,10 +81,14 @@ function withSubtreeAt(
   sourceTree: string,
 ): string {
   const pathSegments = prefix.split("/").filter((segment) => segment.length > 0);
-  if (currentTree === null) {
-    return buildNestedTree(git, pathSegments.slice(0, -1), pathSegments.at(-1), sourceTree);
+  const leafName = pathSegments.at(-1);
+  if (leafName === undefined) {
+    throw new Error(`cannot derive tree name from prefix '${prefix}'`);
   }
-  return buildNestedTree(git, pathSegments.slice(0, -1), pathSegments.at(-1), sourceTree, currentTree);
+  if (currentTree === null) {
+    return buildNestedTree(git, pathSegments.slice(0, -1), leafName, sourceTree);
+  }
+  return buildNestedTree(git, pathSegments.slice(0, -1), leafName, sourceTree, currentTree);
 }
 
 function buildNestedTree(
@@ -138,12 +142,16 @@ export function replay(plan: PlannedCommit[], sourceRepos: Record<string, string
 
     const source = gitIn(sourcePath);
     const prefix = prefixes[commit.repoName];
+    if (prefix === undefined) {
+      throw new Error(`plan references repo '${commit.repoName}' with no prefix`);
+    }
     const sourceTree = source(`rev-parse ${commit.originalHash}^{tree}`).trim();
 
     currentTree = withSubtreeAt(target, currentTree, prefix, sourceTree);
 
     const parents = parentHash === null ? "" : ` -p ${parentHash}`;
-    parentHash = target(`commit-tree ${currentTree}${parents} -m ${quote(commit.message)}`, commitEnvironment(commit)).trim();
+    const newHash: string = target(`commit-tree ${currentTree}${parents} -m ${quote(commit.message)}`, commitEnvironment(commit)).trim();
+    parentHash = newHash;
   }
 
   if (parentHash === null) {

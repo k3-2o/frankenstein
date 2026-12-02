@@ -50,7 +50,7 @@ describe("cli", () => {
   test("--layout packages nests project dirs under packages/", () => {
     const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
     const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
-    const repoName = alpha.split("/").at(-1);
+    const repoName = alpha.split("/").filter((part) => part.length > 0).at(-1) ?? "";
 
     runCli(["merge", alpha, "-o", outputDir, "--layout", "packages"]);
 
@@ -104,8 +104,9 @@ describe("cli", () => {
 
     runCli(["merge", `${alpha}.git`, "-o", outputDir]);
 
+    const repoName = alpha.split("/").filter((part) => part.length > 0).at(-1) ?? "";
     const tree = execSync(`git ls-tree --name-only HEAD`, { cwd: outputDir, encoding: "utf8" }).trim();
-    expect(tree).toBe(alpha.split("/").at(-1));
+    expect(tree).toBe(repoName);
   });
 
   test("verify command re-checks a monorepo", () => {

@@ -8,6 +8,7 @@ function chainOf(repoName: string, timestampsInSeconds: number[]): CommitChain {
     commits: timestampsInSeconds.map((timestamp, position) => ({
       repoName,
       position,
+      prefix: `${repoName}/`,
       originalHash: `${repoName}-${position}`,
       treeHash: `tree-${repoName}-${position}`,
       parentHash: position === 0 ? null : `${repoName}-${position - 1}`,
