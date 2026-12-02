@@ -9,11 +9,19 @@ export function quote(value: string): string {
 }
 
 interface GitRunner {
-  (command: string, extraEnvironment?: Record<string, string>, stdin?: string): string;
+  (
+    command: string,
+    extraEnvironment?: Record<string, string>,
+    stdin?: string,
+  ): string;
 }
 
 function gitIn(repoPath: string): GitRunner {
-  return (command: string, extraEnvironment: Record<string, string> = {}, stdin?: string): string =>
+  return (
+    command: string,
+    extraEnvironment: Record<string, string> = {},
+    stdin?: string,
+  ): string =>
     execSync(`git ${command}`, {
       cwd: repoPath,
       encoding: "utf8",
@@ -64,12 +72,20 @@ function buildTree(git: GitRunner, entries: TreeEntry[]): string {
   return git(`mktree`, {}, input).trim();
 }
 
-function rootEntriesFor(outputPath: string, prefixes: string[]): Map<string, TreeEntry> {
+function rootEntriesFor(
+  outputPath: string,
+  prefixes: string[],
+): Map<string, TreeEntry> {
   const git = gitIn(outputPath);
   const entries = new Map<string, TreeEntry>();
   for (const prefix of prefixes) {
     const [topLevel] = prefix.split("/");
-    entries.set(topLevel, { mode: "040000", type: "tree", hash: "", name: topLevel });
+    entries.set(topLevel, {
+      mode: "040000",
+      type: "tree",
+      hash: "",
+      name: topLevel,
+    });
   }
   return entries;
 }
@@ -80,15 +96,28 @@ function withSubtreeAt(
   prefix: string,
   sourceTree: string,
 ): string {
-  const pathSegments = prefix.split("/").filter((segment) => segment.length > 0);
+  const pathSegments = prefix
+    .split("/")
+    .filter((segment) => segment.length > 0);
   const leafName = pathSegments.at(-1);
   if (leafName === undefined) {
     throw new Error(`cannot derive tree name from prefix '${prefix}'`);
   }
   if (currentTree === null) {
-    return buildNestedTree(git, pathSegments.slice(0, -1), leafName, sourceTree);
+    return buildNestedTree(
+      git,
+      pathSegments.slice(0, -1),
+      leafName,
+      sourceTree,
+    );
   }
-  return buildNestedTree(git, pathSegments.slice(0, -1), leafName, sourceTree, currentTree);
+  return buildNestedTree(
+    git,
+    pathSegments.slice(0, -1),
+    leafName,
+    sourceTree,
+    currentTree,
+  );
 }
 
 function buildNestedTree(
@@ -99,33 +128,59 @@ function buildNestedTree(
   currentTree?: string,
 ): string {
   if (parentSegments.length === 0) {
-    const entries = currentTree === undefined ? [] : listTreeEntries(git, currentTree);
+    const entries =
+      currentTree === undefined ? [] : listTreeEntries(git, currentTree);
     const others = entries.filter((entry) => entry.name !== leafName);
-    return buildTree(git, [...others, { mode: "040000", type: "tree", hash: sourceTree, name: leafName }]);
+    return buildTree(git, [
+      ...others,
+      { mode: "040000", type: "tree", hash: sourceTree, name: leafName },
+    ]);
   }
 
   const parentName = parentSegments[0];
-  const entries = currentTree === undefined ? [] : listTreeEntries(git, currentTree);
+  const entries =
+    currentTree === undefined ? [] : listTreeEntries(git, currentTree);
   const others = entries.filter((entry) => entry.name !== parentName);
   const existing = entries.find((entry) => entry.name === parentName);
   const nestedParentTree = existing?.hash ?? buildTree(git, []);
 
-  const updatedParent = buildNestedTree(git, parentSegments.slice(1), leafName, sourceTree, nestedParentTree);
-  return buildTree(git, [...others, { mode: "040000", type: "tree", hash: updatedParent, name: parentName }]);
+  const updatedParent = buildNestedTree(
+    git,
+    parentSegments.slice(1),
+    leafName,
+    sourceTree,
+    nestedParentTree,
+  );
+  return buildTree(git, [
+    ...others,
+    { mode: "040000", type: "tree", hash: updatedParent, name: parentName },
+  ]);
 }
 
-function registerSourceObjects(target: GitRunner, sourceRepos: Record<string, string>): void {
-  const targetGitDir = target(`rev-parse --path-format=absolute --git-dir`).trim();
+function registerSourceObjects(
+  target: GitRunner,
+  sourceRepos: Record<string, string>,
+): void {
+  const targetGitDir = target(
+    `rev-parse --path-format=absolute --git-dir`,
+  ).trim();
   const alternatesPath = join(targetGitDir, "objects", "info", "alternates");
   const sourceObjectDirs = Object.values(sourceRepos).map((sourcePath) =>
-    execSync(`git -C ${quote(sourcePath)} rev-parse --path-format=absolute --git-path objects`, {
-      encoding: "utf8",
-    }).trim(),
+    execSync(
+      `git -C ${quote(sourcePath)} rev-parse --path-format=absolute --git-path objects`,
+      {
+        encoding: "utf8",
+      },
+    ).trim(),
   );
   writeFileSync(alternatesPath, sourceObjectDirs.join("\n") + "\n");
 }
 
-export function replay(plan: PlannedCommit[], sourceRepos: Record<string, string>, prefixes: Record<string, string>): string {
+export function replay(
+  plan: PlannedCommit[],
+  sourceRepos: Record<string, string>,
+  prefixes: Record<string, string>,
+): string {
   const outputPath = mkdtempSync(join(tmpdir(), "frankenstein-repo-"));
   const target = gitIn(outputPath);
   target(`init -b main`);
@@ -137,20 +192,27 @@ export function replay(plan: PlannedCommit[], sourceRepos: Record<string, string
   for (const commit of plan) {
     const sourcePath = sourceRepos[commit.repoName];
     if (sourcePath === undefined) {
-      throw new Error(`plan references repo '${commit.repoName}' with no source path`);
+      throw new Error(
+        `plan references repo '${commit.repoName}' with no source path`,
+      );
     }
 
     const source = gitIn(sourcePath);
     const prefix = prefixes[commit.repoName];
     if (prefix === undefined) {
-      throw new Error(`plan references repo '${commit.repoName}' with no prefix`);
+      throw new Error(
+        `plan references repo '${commit.repoName}' with no prefix`,
+      );
     }
     const sourceTree = source(`rev-parse ${commit.originalHash}^{tree}`).trim();
 
     currentTree = withSubtreeAt(target, currentTree, prefix, sourceTree);
 
     const parents = parentHash === null ? "" : ` -p ${parentHash}`;
-    const newHash: string = target(`commit-tree ${currentTree}${parents} -m ${quote(commit.message)}`, commitEnvironment(commit)).trim();
+    const newHash: string = target(
+      `commit-tree ${currentTree}${parents} -m ${quote(commit.message)}`,
+      commitEnvironment(commit),
+    ).trim();
     parentHash = newHash;
   }
 

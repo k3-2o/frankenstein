@@ -50,7 +50,15 @@ describe("interleave", () => {
     ]);
 
     expect(plan.map((commit) => commit.originalHash)).toEqual([
-      "a-0", "b-0", "c-0", "d-0", "e-0", "f-0", "a-1", "b-1", "c-1",
+      "a-0",
+      "b-0",
+      "c-0",
+      "d-0",
+      "e-0",
+      "f-0",
+      "a-1",
+      "b-1",
+      "c-1",
     ]);
   });
 

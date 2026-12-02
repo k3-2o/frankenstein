@@ -29,8 +29,13 @@ export function createGitRepo(commits: FixtureCommit[]): string {
   git("config user.email fixture@example.com");
 
   for (const commit of commits) {
-    for (const [path, content] of Object.entries(commit.files ?? { "file.txt": commit.message })) {
-      execSync(`mkdir -p "$(dirname "${path}")"`, { cwd: repoPath, shell: "/bin/bash" });
+    for (const [path, content] of Object.entries(
+      commit.files ?? { "file.txt": commit.message },
+    )) {
+      execSync(`mkdir -p "$(dirname "${path}")"`, {
+        cwd: repoPath,
+        shell: "/bin/bash",
+      });
       writeFileSync(join(repoPath, path), content);
     }
     git(`add -A`);
@@ -38,9 +43,15 @@ export function createGitRepo(commits: FixtureCommit[]): string {
       ...(commit.authorName ? { GIT_AUTHOR_NAME: commit.authorName } : {}),
       ...(commit.authorEmail ? { GIT_AUTHOR_EMAIL: commit.authorEmail } : {}),
       ...(commit.authorDate ? { GIT_AUTHOR_DATE: commit.authorDate } : {}),
-      ...(commit.committerName ? { GIT_COMMITTER_NAME: commit.committerName } : {}),
-      ...(commit.committerEmail ? { GIT_COMMITTER_EMAIL: commit.committerEmail } : {}),
-      ...(commit.committerDate ? { GIT_COMMITTER_DATE: commit.committerDate } : {}),
+      ...(commit.committerName
+        ? { GIT_COMMITTER_NAME: commit.committerName }
+        : {}),
+      ...(commit.committerEmail
+        ? { GIT_COMMITTER_EMAIL: commit.committerEmail }
+        : {}),
+      ...(commit.committerDate
+        ? { GIT_COMMITTER_DATE: commit.committerDate }
+        : {}),
     };
     git(`commit -m ${shellQuote(commit.message)}`, authorEnv);
   }

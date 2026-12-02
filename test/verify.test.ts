@@ -14,14 +14,36 @@ function git(repoPath: string, command: string): string {
 
 function twoRepoSetup() {
   const repoAlpha = createGitRepo([
-    { message: "alpha one", files: { "a.txt": "a" }, committerDate: "2026-01-01T10:00:00+01:00", authorDate: "2026-01-01T10:00:00+01:00" },
-    { message: "alpha two", files: { "a.txt": "a2" }, committerDate: "2026-01-01T12:00:00+01:00", authorDate: "2026-01-01T12:00:00+01:00" },
+    {
+      message: "alpha one",
+      files: { "a.txt": "a" },
+      committerDate: "2026-01-01T10:00:00+01:00",
+      authorDate: "2026-01-01T10:00:00+01:00",
+    },
+    {
+      message: "alpha two",
+      files: { "a.txt": "a2" },
+      committerDate: "2026-01-01T12:00:00+01:00",
+      authorDate: "2026-01-01T12:00:00+01:00",
+    },
   ]);
   const repoBeta = createGitRepo([
-    { message: "beta one", files: { "b.txt": "b" }, committerDate: "2026-01-01T11:00:00+01:00", authorDate: "2026-01-01T11:00:00+01:00" },
+    {
+      message: "beta one",
+      files: { "b.txt": "b" },
+      committerDate: "2026-01-01T11:00:00+01:00",
+      authorDate: "2026-01-01T11:00:00+01:00",
+    },
   ]);
-  const plan = interleave([collectChain(repoAlpha, "alpha"), collectChain(repoBeta, "beta")]);
-  const output = replay(plan, { alpha: repoAlpha, beta: repoBeta }, { alpha: "alpha/", beta: "beta/" });
+  const plan = interleave([
+    collectChain(repoAlpha, "alpha"),
+    collectChain(repoBeta, "beta"),
+  ]);
+  const output = replay(
+    plan,
+    { alpha: repoAlpha, beta: repoBeta },
+    { alpha: "alpha/", beta: "beta/" },
+  );
   return { plan, output };
 }
 
@@ -44,7 +66,10 @@ describe("verify", () => {
   test("plan sequence violating manifest order fails", () => {
     const { plan, output } = twoRepoSetup();
     const manifest = buildManifest(plan);
-    const swapped = { ...manifest, plan: [manifest.plan[0], manifest.plan[2], manifest.plan[1]] };
+    const swapped = {
+      ...manifest,
+      plan: [manifest.plan[0], manifest.plan[2], manifest.plan[1]],
+    };
 
     expect(() => verify(swapped, output)).toThrow(/order/);
   });

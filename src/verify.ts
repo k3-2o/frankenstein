@@ -25,7 +25,9 @@ function actualTipTree(git: ReturnType<typeof gitIn>, prefix: string): string {
 }
 
 function expectedTipTree(manifest: Manifest, repoName: string): string {
-  const commits = manifest.plan.filter((commit) => commit.repoName === repoName);
+  const commits = manifest.plan.filter(
+    (commit) => commit.repoName === repoName,
+  );
   const lastCommit = commits.at(-1);
   if (lastCommit === undefined) {
     throw new Error(`manifest has no commits for repo '${repoName}'`);
@@ -41,8 +43,13 @@ function prefixFor(manifest: Manifest, repoName: string): string {
   return commit.prefix ?? `${repoName}/`;
 }
 
-function verifyFinalTrees(manifest: Manifest, git: ReturnType<typeof gitIn>): void {
-  const repoNames = [...new Set(manifest.plan.map((commit) => commit.repoName))];
+function verifyFinalTrees(
+  manifest: Manifest,
+  git: ReturnType<typeof gitIn>,
+): void {
+  const repoNames = [
+    ...new Set(manifest.plan.map((commit) => commit.repoName)),
+  ];
 
   for (const repoName of repoNames) {
     const expected = expectedTipTree(manifest, repoName);
@@ -56,7 +63,10 @@ function verifyFinalTrees(manifest: Manifest, git: ReturnType<typeof gitIn>): vo
   }
 }
 
-function verifyCommitOrder(manifest: Manifest, git: ReturnType<typeof gitIn>): void {
+function verifyCommitOrder(
+  manifest: Manifest,
+  git: ReturnType<typeof gitIn>,
+): void {
   const actualHashes = git(`log --format=%H`).trim().split("\n").reverse();
 
   if (actualHashes.length !== manifest.plan.length) {
@@ -69,7 +79,9 @@ function verifyCommitOrder(manifest: Manifest, git: ReturnType<typeof gitIn>): v
     const expected = manifest.plan[index];
     const commitHash = actualHashes[index];
     const changedSubtree = changedTopLevelSubtree(git, commitHash, index);
-    const expectedTopLevel = prefixFor(manifest, expected.repoName).split("/")[0];
+    const expectedTopLevel = prefixFor(manifest, expected.repoName).split(
+      "/",
+    )[0];
 
     if (changedSubtree !== expectedTopLevel) {
       throw new Error(
@@ -79,21 +91,32 @@ function verifyCommitOrder(manifest: Manifest, git: ReturnType<typeof gitIn>): v
   }
 }
 
-function changedTopLevelSubtree(git: ReturnType<typeof gitIn>, commitHash: string, position: number): string | null {
+function changedTopLevelSubtree(
+  git: ReturnType<typeof gitIn>,
+  commitHash: string,
+  position: number,
+): string | null {
   const current = topLevelTrees(git, commitHash);
   if (position === 0) {
-    const nonEmpty = [...current.keys()].filter((name) => current.get(name) !== EMPTY_TREE);
+    const nonEmpty = [...current.keys()].filter(
+      (name) => current.get(name) !== EMPTY_TREE,
+    );
     return nonEmpty.length === 1 ? nonEmpty[0] : null;
   }
 
   const parent = topLevelTrees(git, `${commitHash}^`);
-  const changed = [...current.entries()].filter(([name, hash]) => parent.get(name) !== hash);
+  const changed = [...current.entries()].filter(
+    ([name, hash]) => parent.get(name) !== hash,
+  );
 
   if (changed.length !== 1) return null;
   return changed[0][0];
 }
 
-function topLevelTrees(git: ReturnType<typeof gitIn>, treeish: string): Map<string, string> {
+function topLevelTrees(
+  git: ReturnType<typeof gitIn>,
+  treeish: string,
+): Map<string, string> {
   const output = git(`ls-tree ${treeish}`).trim();
   const entries = new Map<string, string>();
   for (const line of output.split("\n").filter((line) => line.length > 0)) {

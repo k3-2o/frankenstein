@@ -16,18 +16,27 @@ interface RawCommit {
 
 const recordSeparator = "\x1e";
 const logFormat = [
-  "%x1e%H", "%T", "%P",
-  "%an", "%ae", "%at",
-  "%cn", "%ce", "%ct",
+  "%x1e%H",
+  "%T",
+  "%P",
+  "%an",
+  "%ae",
+  "%at",
+  "%cn",
+  "%ce",
+  "%ct",
   "%B",
 ].join("%x1f");
 
 function readChain(repoPath: string): RawCommit[] {
-  const output = execSync(`git log --reverse --format=${shellQuote(logFormat)} main`, {
-    cwd: repoPath,
-    encoding: "utf8",
-    maxBuffer: 1024 * 1024 * 64,
-  });
+  const output = execSync(
+    `git log --reverse --format=${shellQuote(logFormat)} main`,
+    {
+      cwd: repoPath,
+      encoding: "utf8",
+      maxBuffer: 1024 * 1024 * 64,
+    },
+  );
 
   return output
     .split(recordSeparator)
@@ -37,8 +46,18 @@ function readChain(repoPath: string): RawCommit[] {
 
 function parseRawCommit(record: string): RawCommit {
   const unitSeparator = "\x1f";
-  const [hash, tree, parents, authorName, authorEmail, authorTimestamp, committerName, committerEmail, committerTimestamp, message] =
-    record.trim().split(unitSeparator);
+  const [
+    hash,
+    tree,
+    parents,
+    authorName,
+    authorEmail,
+    authorTimestamp,
+    committerName,
+    committerEmail,
+    committerTimestamp,
+    message,
+  ] = record.trim().split(unitSeparator);
 
   return {
     hash,
@@ -66,7 +85,9 @@ export function collectChain(repoPath: string, repoName?: string): CommitChain {
   }
 
   if (rawCommits.some((commit) => commit.parents.length > 1)) {
-    throw new Error(`repo '${repoPath}' has merge commits on main; v1 requires linear chains`);
+    throw new Error(
+      `repo '${repoPath}' has merge commits on main; v1 requires linear chains`,
+    );
   }
 
   const name = repoName ?? repoPath;

@@ -6,8 +6,16 @@ import { collectChain } from "../src/collect.ts";
 describe("collectChain", () => {
   test("collects hash, tree, metadata, and parent for each commit", () => {
     const repoPath = createGitRepo([
-      { message: "first", authorDate: "2026-01-01T10:00:00+01:00", committerDate: "2026-01-01T10:00:00+01:00" },
-      { message: "second", files: { "file.txt": "changed" }, authorDate: "2026-01-01T11:00:00+01:00" },
+      {
+        message: "first",
+        authorDate: "2026-01-01T10:00:00+01:00",
+        committerDate: "2026-01-01T10:00:00+01:00",
+      },
+      {
+        message: "second",
+        files: { "file.txt": "changed" },
+        authorDate: "2026-01-01T11:00:00+01:00",
+      },
     ]);
 
     const chain = collectChain(repoPath);
@@ -20,7 +28,9 @@ describe("collectChain", () => {
     expect(chain.commits[1].parentHash).toBe(chain.commits[0].originalHash);
     expect(chain.commits[0].originalHash).toMatch(/^[0-9a-f]{40}$/);
     expect(chain.commits[0].treeHash).toMatch(/^[0-9a-f]{40}$/);
-    expect(chain.commits[0].committerTimestamp).toBe(Date.parse("2026-01-01T10:00:00+01:00") / 1000);
+    expect(chain.commits[0].committerTimestamp).toBe(
+      Date.parse("2026-01-01T10:00:00+01:00") / 1000,
+    );
   });
 
   test("preserves author and committer metadata verbatim", () => {
@@ -40,10 +50,14 @@ describe("collectChain", () => {
 
     expect(commit.authorName).toBe("Alice");
     expect(commit.authorEmail).toBe("alice@example.com");
-    expect(commit.authorTimestamp).toBe(Date.parse("2026-02-03T04:05:06+01:00") / 1000);
+    expect(commit.authorTimestamp).toBe(
+      Date.parse("2026-02-03T04:05:06+01:00") / 1000,
+    );
     expect(commit.committerName).toBe("Bob");
     expect(commit.committerEmail).toBe("bob@example.com");
-    expect(commit.committerTimestamp).toBe(Date.parse("2026-02-03T05:06:07+01:00") / 1000);
+    expect(commit.committerTimestamp).toBe(
+      Date.parse("2026-02-03T05:06:07+01:00") / 1000,
+    );
   });
 
   test("missing ref fails loudly", () => {

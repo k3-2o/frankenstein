@@ -28,7 +28,10 @@ function sortKey(chain: CommitChain, commit: PlannedCommit): string {
   return `${commit.committerTimestamp} ${chain.repoName} ${commit.position}`;
 }
 
-function earliestCursor(cursors: Cursor[], chains: CommitChain[]): Cursor | null {
+function earliestCursor(
+  cursors: Cursor[],
+  chains: CommitChain[],
+): Cursor | null {
   let best: Cursor | null = null;
   let bestKey: string | null = null;
 
@@ -53,7 +56,10 @@ export function interleave(chains: CommitChain[]): PlannedCommit[] {
     assertChainIsMonotonic(chain);
   }
 
-  const cursors: Cursor[] = chains.map((_, chainIndex) => ({ chainIndex, commitIndex: 0 }));
+  const cursors: Cursor[] = chains.map((_, chainIndex) => ({
+    chainIndex,
+    commitIndex: 0,
+  }));
   const plan: PlannedCommit[] = [];
 
   while (true) {

@@ -47,11 +47,21 @@ function parseArguments(argv: string[]): CliArguments {
     }
   }
 
-  return { command: command ?? "", paths, outputDir, layout, overrides, manifest };
+  return {
+    command: command ?? "",
+    paths,
+    outputDir,
+    layout,
+    overrides,
+    manifest,
+  };
 }
 
 function repositoryName(path: string): string {
-  const lastSegment = path.split("/").filter((part) => part.length > 0).at(-1);
+  const lastSegment = path
+    .split("/")
+    .filter((part) => part.length > 0)
+    .at(-1);
   if (lastSegment === undefined) {
     throw new Error(`cannot derive repository name from path '${path}'`);
   }
@@ -63,7 +73,9 @@ function resolveSources(arguments_: CliArguments): SourceRepository[] {
 
   for (const path of arguments_.paths) {
     const name = repositoryName(path);
-    const override = [...arguments_.overrides.entries()].find(([, overridePath]) => overridePath === path);
+    const override = [...arguments_.overrides.entries()].find(
+      ([, overridePath]) => overridePath === path,
+    );
     const layoutPrefix = arguments_.layout === "packages" ? "packages/" : "";
     const prefix = override ? `${override[0]}/` : `${layoutPrefix}${name}/`;
     sources.push({ name: override?.[0] ?? name, path, prefix });
@@ -92,7 +104,9 @@ async function planCommand(sources: SourceRepository[]): Promise<void> {
   const { collectChain } = await import("./collect.ts");
   const { interleave } = await import("./order.ts");
 
-  const chains: CommitChain[] = sources.map(({ name, path }) => collectChain(path, name));
+  const chains: CommitChain[] = sources.map(({ name, path }) =>
+    collectChain(path, name),
+  );
   const plan: PlannedCommit[] = interleave(chains);
 
   for (const commit of plan) {
@@ -100,21 +114,30 @@ async function planCommand(sources: SourceRepository[]): Promise<void> {
   }
 }
 
-async function mergeCommand(arguments_: CliArguments, sources: SourceRepository[]): Promise<void> {
+async function mergeCommand(
+  arguments_: CliArguments,
+  sources: SourceRepository[],
+): Promise<void> {
   const { collectChain } = await import("./collect.ts");
   const { interleave } = await import("./order.ts");
   const { replay } = await import("./replay.ts");
   const { buildManifest, verify } = await import("./verify.ts");
   const { writeFileSync } = await import("node:fs");
 
-  const chains: CommitChain[] = sources.map(({ name, path }) => collectChain(path, name));
+  const chains: CommitChain[] = sources.map(({ name, path }) =>
+    collectChain(path, name),
+  );
   const plan: PlannedCommit[] = interleave(chains).map((commit, position) => ({
     ...commit,
     prefix: prefixFor(sources, commit.repoName),
     position,
   }));
-  const sourceRepos: Record<string, string> = Object.fromEntries(sources.map(({ name, path }) => [name, path]));
-  const prefixes: Record<string, string> = Object.fromEntries(sources.map(({ name, prefix }) => [name, prefix]));
+  const sourceRepos: Record<string, string> = Object.fromEntries(
+    sources.map(({ name, path }) => [name, path]),
+  );
+  const prefixes: Record<string, string> = Object.fromEntries(
+    sources.map(({ name, prefix }) => [name, prefix]),
+  );
 
   const monorepoPath = replay(plan, sourceRepos, prefixes);
   verify(buildManifest(plan), monorepoPath);
@@ -134,16 +157,21 @@ async function mergeCommand(arguments_: CliArguments, sources: SourceRepository[
         prefix,
         tipHash: tipHashFor(plan, name),
       })),
-      plan: plan.map(({ repoName, position, prefix, originalHash, treeHash, message }) => ({
-        repoName,
-        position,
-        prefix,
-        originalHash,
-        treeHash,
-        message,
-      })),
+      plan: plan.map(
+        ({ repoName, position, prefix, originalHash, treeHash, message }) => ({
+          repoName,
+          position,
+          prefix,
+          originalHash,
+          treeHash,
+          message,
+        }),
+      ),
     };
-    const manifestPath = join(arguments_.outputDir ?? monorepoPath, "frankenstein.manifest.json");
+    const manifestPath = join(
+      arguments_.outputDir ?? monorepoPath,
+      "frankenstein.manifest.json",
+    );
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
     console.log(`manifest written to ${manifestPath}`);
   }
@@ -190,7 +218,9 @@ async function main(): Promise<void> {
     await mergeCommand(arguments_, sources);
     return;
   }
-  fail(`unknown command '${arguments_.command}'; expected plan, merge, or verify`);
+  fail(
+    `unknown command '${arguments_.command}'; expected plan, merge, or verify`,
+  );
 }
 
 import { join } from "node:path";

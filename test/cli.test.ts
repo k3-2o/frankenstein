@@ -31,7 +31,9 @@ describe("cli", () => {
     const { stdout, exitCode } = runCli(["plan", alpha, beta]);
 
     expect(exitCode).toBe(0);
-    expect(stdout.indexOf("alpha one")).toBeLessThan(stdout.indexOf("beta one"));
+    expect(stdout.indexOf("alpha one")).toBeLessThan(
+      stdout.indexOf("beta one"),
+    );
   });
 
   test("merge builds monorepo and runs verify automatically", () => {
@@ -39,25 +41,47 @@ describe("cli", () => {
     const beta = oneCommitRepo("beta one", "2026-01-01T11:00:00+01:00");
     const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
 
-    const { stdout, exitCode } = runCli(["merge", alpha, beta, "-o", outputDir]);
+    const { stdout, exitCode } = runCli([
+      "merge",
+      alpha,
+      beta,
+      "-o",
+      outputDir,
+    ]);
 
     expect(exitCode).toBe(0);
     expect(stdout).toContain("verified");
-    const log = execSync(`git log --format=%s`, { cwd: outputDir, encoding: "utf8" }).trim().split("\n");
+    const log = execSync(`git log --format=%s`, {
+      cwd: outputDir,
+      encoding: "utf8",
+    })
+      .trim()
+      .split("\n");
     expect(log).toEqual(["beta one", "alpha one"]);
   });
 
   test("--layout packages nests project dirs under packages/", () => {
     const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
     const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
-    const repoName = alpha.split("/").filter((part) => part.length > 0).at(-1) ?? "";
+    const repoName =
+      alpha
+        .split("/")
+        .filter((part) => part.length > 0)
+        .at(-1) ?? "";
 
     runCli(["merge", alpha, "-o", outputDir, "--layout", "packages"]);
 
-    const tree = execSync(`git ls-tree --name-only HEAD`, { cwd: outputDir, encoding: "utf8" }).trim();
+    const tree = execSync(`git ls-tree --name-only HEAD`, {
+      cwd: outputDir,
+      encoding: "utf8",
+    }).trim();
     expect(tree).toBe("packages");
-    expect(execSync(`git ls-tree --name-only HEAD:packages`, { cwd: outputDir, encoding: "utf8" }).trim())
-      .toBe(repoName);
+    expect(
+      execSync(`git ls-tree --name-only HEAD:packages`, {
+        cwd: outputDir,
+        encoding: "utf8",
+      }).trim(),
+    ).toBe(repoName);
   });
 
   test("--as name=path overrides prefix", () => {
@@ -66,7 +90,10 @@ describe("cli", () => {
 
     runCli(["merge", alpha, "-o", outputDir, "--as", `tools=${alpha}`]);
 
-    const tree = execSync(`git ls-tree --name-only HEAD`, { cwd: outputDir, encoding: "utf8" }).trim();
+    const tree = execSync(`git ls-tree --name-only HEAD`, {
+      cwd: outputDir,
+      encoding: "utf8",
+    }).trim();
     expect(tree).toBe("tools");
   });
 
@@ -77,8 +104,15 @@ describe("cli", () => {
 
     runCli(["merge", alpha, "-o", outputDir, "--manifest"]);
 
-    const manifest = JSON.parse(execSync(`cat ${join(outputDir, "frankenstein.manifest.json")}`, { encoding: "utf8" }));
-    const sourceTip = execSync(`git rev-parse HEAD`, { cwd: alpha, encoding: "utf8" }).trim();
+    const manifest = JSON.parse(
+      execSync(`cat ${join(outputDir, "frankenstein.manifest.json")}`, {
+        encoding: "utf8",
+      }),
+    );
+    const sourceTip = execSync(`git rev-parse HEAD`, {
+      cwd: alpha,
+      encoding: "utf8",
+    }).trim();
     expect(manifest.sources).toHaveLength(1);
     expect(manifest.sources[0].name).toBe(repoName);
     expect(manifest.sources[0].prefix).toBe(`${repoName}/`);
@@ -87,12 +121,18 @@ describe("cli", () => {
 
   test("sources remain read-only after merge", () => {
     const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
-    const before = execSync(`git rev-parse HEAD`, { cwd: alpha, encoding: "utf8" });
+    const before = execSync(`git rev-parse HEAD`, {
+      cwd: alpha,
+      encoding: "utf8",
+    });
     const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
 
     runCli(["merge", alpha, "-o", outputDir]);
 
-    const after = execSync(`git rev-parse HEAD`, { cwd: alpha, encoding: "utf8" });
+    const after = execSync(`git rev-parse HEAD`, {
+      cwd: alpha,
+      encoding: "utf8",
+    });
     expect(after).toBe(before);
   });
 
@@ -104,8 +144,15 @@ describe("cli", () => {
 
     runCli(["merge", `${alpha}.git`, "-o", outputDir]);
 
-    const repoName = alpha.split("/").filter((part) => part.length > 0).at(-1) ?? "";
-    const tree = execSync(`git ls-tree --name-only HEAD`, { cwd: outputDir, encoding: "utf8" }).trim();
+    const repoName =
+      alpha
+        .split("/")
+        .filter((part) => part.length > 0)
+        .at(-1) ?? "";
+    const tree = execSync(`git ls-tree --name-only HEAD`, {
+      cwd: outputDir,
+      encoding: "utf8",
+    }).trim();
     expect(tree).toBe(repoName);
   });
 
