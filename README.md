@@ -32,7 +32,7 @@ Requires [Bun](https://bun.sh) (newer Node versions can likely run it too, that'
 Get it and run it:
 
 ```bash
-git clone https://github.com/K2/frankenstein
+git clone https://github.com/k3-2o/frankenstein
 cd frankenstein && bun link
 
 frankenstein merge ~/code/app-web ~/code/app-api -o ~/code/monorepo

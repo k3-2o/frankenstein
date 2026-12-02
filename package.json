@@ -4,6 +4,15 @@
   "description": "Merge multiple Git repos into one monorepo, interleaving their main histories by commit time",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/k3-2o/frankenstein.git"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
   "bin": {
     "frankenstein": "./src/cli.ts"
   },
