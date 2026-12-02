@@ -11,7 +11,10 @@ function runCli(args: string[]): { stdout: string; exitCode: number } {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
   });
-  return { stdout: result.stdout ?? "", exitCode: result.status ?? -1 };
+  return {
+    stdout: `${result.stdout ?? ""}${result.stderr ?? ""}`,
+    exitCode: result.status ?? -1,
+  };
 }
 
 function oneCommitRepo(message: string, isoDate: string): string {
@@ -150,6 +153,19 @@ describe("cli", () => {
     ]);
 
     expect(exitCode).toBe(1);
+  });
+
+  test("verify without manifest fails with a readable message", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+
+    runCli(["merge", alpha, "-o", outputDir]);
+    execSync(`rm ${quote(join(outputDir, "frankenstein.manifest.json"))}`);
+
+    const { stdout, exitCode } = runCli(["verify", outputDir]);
+
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("no manifest at");
   });
 
   test("sources remain read-only after merge", () => {

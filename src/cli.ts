@@ -183,7 +183,13 @@ async function verifyCommand(arguments_: CliArguments): Promise<void> {
   const { buildManifest, verify } = await import("./verify.ts");
 
   const manifestPath = join(arguments_.paths[0], "frankenstein.manifest.json");
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  let manifestFile: string;
+  try {
+    manifestFile = readFileSync(manifestPath, "utf8");
+  } catch {
+    fail(`no manifest at ${manifestPath}`);
+  }
+  const manifest = JSON.parse(manifestFile);
   verify(buildManifest(manifest.plan), arguments_.paths[0]);
   console.log("verified");
 }
