@@ -10,9 +10,8 @@ interface CliArguments {
   command: string;
   paths: string[];
   outputDir: string | null;
-  layout: string;
+  root: string | null;
   overrides: Map<string, string>;
-  manifest: boolean;
 }
 
 function fail(message: string): never {
@@ -25,23 +24,22 @@ function parseArguments(argv: string[]): CliArguments {
   const paths: string[] = [];
   const overrides = new Map<string, string>();
   let outputDir: string | null = null;
-  let layout = "root";
-  let manifest = false;
+  let root: string | null = null;
 
   for (let index = 0; index < rest.length; index += 1) {
     const argument = rest[index];
     if (argument === "-o") {
       outputDir = rest[index + 1];
       index += 1;
-    } else if (argument === "--layout") {
-      layout = rest[index + 1];
+    } else if (argument === "--root") {
+      root = rest[index + 1];
       index += 1;
     } else if (argument === "--as") {
       const [name, path] = rest[index + 1].split("=");
       overrides.set(name, path);
       index += 1;
-    } else if (argument === "--manifest") {
-      manifest = true;
+    } else if (argument === "--manifest" || argument === "--layout") {
+      fail(`unknown flag '${argument}'; see README`);
     } else {
       paths.push(argument);
     }
@@ -51,9 +49,8 @@ function parseArguments(argv: string[]): CliArguments {
     command: command ?? "",
     paths,
     outputDir,
-    layout,
+    root,
     overrides,
-    manifest,
   };
 }
 
@@ -76,8 +73,8 @@ function resolveSources(arguments_: CliArguments): SourceRepository[] {
     const override = [...arguments_.overrides.entries()].find(
       ([, overridePath]) => overridePath === path,
     );
-    const layoutPrefix = arguments_.layout === "packages" ? "packages/" : "";
-    const prefix = override ? `${override[0]}/` : `${layoutPrefix}${name}/`;
+    const rootSegment = arguments_.root === null ? "" : `${arguments_.root}/`;
+    const prefix = override ? `${override[0]}/` : `${rootSegment}${name}/`;
     sources.push({ name: override?.[0] ?? name, path, prefix });
   }
 
@@ -142,39 +139,41 @@ async function mergeCommand(
   const monorepoPath = replay(plan, sourceRepos, prefixes);
   verify(buildManifest(plan), monorepoPath);
 
+  const manifestPath = join(
+    arguments_.outputDir ?? monorepoPath,
+    "frankenstein.manifest.json",
+  );
+
   if (arguments_.outputDir !== null) {
     exec(`mv ${quote(monorepoPath)} ${quote(arguments_.outputDir)}`);
+  }
+
+  const manifest = {
+    sources: sources.map(({ name, path, prefix }) => ({
+      name,
+      path,
+      prefix,
+      tipHash: tipHashFor(plan, name),
+    })),
+    plan: plan.map(
+      ({ repoName, position, prefix, originalHash, treeHash, message }) => ({
+        repoName,
+        position,
+        prefix,
+        originalHash,
+        treeHash,
+        message,
+      }),
+    ),
+  };
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+  if (arguments_.outputDir !== null) {
     console.log(`monorepo written to ${arguments_.outputDir} and verified`);
   } else {
     console.log(monorepoPath);
   }
-
-  if (arguments_.manifest) {
-    const manifest = {
-      sources: sources.map(({ name, path, prefix }) => ({
-        name,
-        path,
-        prefix,
-        tipHash: tipHashFor(plan, name),
-      })),
-      plan: plan.map(
-        ({ repoName, position, prefix, originalHash, treeHash, message }) => ({
-          repoName,
-          position,
-          prefix,
-          originalHash,
-          treeHash,
-          message,
-        }),
-      ),
-    };
-    const manifestPath = join(
-      arguments_.outputDir ?? monorepoPath,
-      "frankenstein.manifest.json",
-    );
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
-    console.log(`manifest written to ${manifestPath}`);
-  }
+  console.log(`manifest written to ${manifestPath}`);
 }
 
 async function verifyCommand(arguments_: CliArguments): Promise<void> {

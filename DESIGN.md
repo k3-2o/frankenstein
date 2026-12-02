@@ -39,9 +39,9 @@ frankenstein merge  <repos...> -o <dir> [flags]   # build + auto-verify
 frankenstein verify <monorepo>                    # re-check
 ```
 
-- `--layout packages` — nest project dirs under `packages/` (default: root).
+- `--root <dir>` — nest project dirs under that dir (default: root).
 - `--as name=path` — per-repo prefix override.
-- `--manifest` — record repo → prefix → tip hash for reproducibility.
+- Manifest always written; `verify` re-checks any monorepo from it.
 - Sources are read-only, always.
 
 ## Layout of projects

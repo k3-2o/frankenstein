@@ -60,7 +60,7 @@ describe("cli", () => {
     expect(log).toEqual(["beta one", "alpha one"]);
   });
 
-  test("--layout packages nests project dirs under packages/", () => {
+  test("--root <dir> nests project dirs under that dir", () => {
     const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
     const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
     const repoName =
@@ -69,19 +69,46 @@ describe("cli", () => {
         .filter((part) => part.length > 0)
         .at(-1) ?? "";
 
-    runCli(["merge", alpha, "-o", outputDir, "--layout", "packages"]);
+    runCli(["merge", alpha, "-o", outputDir, "--root", "tools"]);
 
     const tree = execSync(`git ls-tree --name-only HEAD`, {
       cwd: outputDir,
       encoding: "utf8",
     }).trim();
-    expect(tree).toBe("packages");
+    expect(tree).toBe("tools");
     expect(
-      execSync(`git ls-tree --name-only HEAD:packages`, {
+      execSync(`git ls-tree --name-only HEAD:tools`, {
         cwd: outputDir,
         encoding: "utf8",
       }).trim(),
     ).toBe(repoName);
+  });
+
+  test("manifest is written without any flag", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+    const repoName =
+      alpha
+        .split("/")
+        .filter((part) => part.length > 0)
+        .at(-1) ?? "";
+
+    runCli(["merge", alpha, "-o", outputDir]);
+
+    const manifest = JSON.parse(
+      execSync(`cat ${join(outputDir, "frankenstein.manifest.json")}`, {
+        encoding: "utf8",
+      }),
+    );
+    const sourceTip = execSync(`git rev-parse HEAD`, {
+      cwd: alpha,
+      encoding: "utf8",
+    }).trim();
+    expect(manifest.sources).toHaveLength(1);
+    expect(manifest.sources[0].name).toBe(repoName);
+    expect(manifest.sources[0].prefix).toBe(`${repoName}/`);
+    expect(manifest.sources[0].tipHash).toBe(sourceTip);
+    expect(manifest.plan).toHaveLength(1);
   });
 
   test("--as name=path overrides prefix", () => {
@@ -97,26 +124,20 @@ describe("cli", () => {
     expect(tree).toBe("tools");
   });
 
-  test("--manifest writes repo-prefix-tip record", () => {
+  test("--layout flag is removed and errors loudly", () => {
     const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
     const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
-    const repoName = alpha.split("/").at(-1);
 
-    runCli(["merge", alpha, "-o", outputDir, "--manifest"]);
+    const { exitCode } = runCli([
+      "merge",
+      alpha,
+      "-o",
+      outputDir,
+      "--layout",
+      "packages",
+    ]);
 
-    const manifest = JSON.parse(
-      execSync(`cat ${join(outputDir, "frankenstein.manifest.json")}`, {
-        encoding: "utf8",
-      }),
-    );
-    const sourceTip = execSync(`git rev-parse HEAD`, {
-      cwd: alpha,
-      encoding: "utf8",
-    }).trim();
-    expect(manifest.sources).toHaveLength(1);
-    expect(manifest.sources[0].name).toBe(repoName);
-    expect(manifest.sources[0].prefix).toBe(`${repoName}/`);
-    expect(manifest.sources[0].tipHash).toBe(sourceTip);
+    expect(exitCode).toBe(1);
   });
 
   test("sources remain read-only after merge", () => {
@@ -160,7 +181,7 @@ describe("cli", () => {
     const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
     const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
 
-    runCli(["merge", alpha, "-o", outputDir, "--manifest"]);
+    runCli(["merge", alpha, "-o", outputDir]);
     const { exitCode } = runCli(["verify", outputDir]);
 
     expect(exitCode).toBe(0);
