@@ -19,6 +19,10 @@ function oneCommitRepo(message: string, isoDate: string): string {
   ]);
 }
 
+function quote(value: string): string {
+  return `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
 describe("cli", () => {
   test("plan prints interleaved sequence and writes nothing", () => {
     const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
@@ -90,6 +94,18 @@ describe("cli", () => {
 
     const after = execSync(`git rev-parse HEAD`, { cwd: alpha, encoding: "utf8" });
     expect(after).toBe(before);
+  });
+
+  test("source names with .git suffix are stripped", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const outputDir = join("/tmp", `frankenstein-merge-${Date.now()}`);
+
+    execSync(`cp -r ${quote(alpha)} ${quote(`${alpha}.git`)}`);
+
+    runCli(["merge", `${alpha}.git`, "-o", outputDir]);
+
+    const tree = execSync(`git ls-tree --name-only HEAD`, { cwd: outputDir, encoding: "utf8" }).trim();
+    expect(tree).toBe(alpha.split("/").at(-1));
   });
 
   test("verify command re-checks a monorepo", () => {

@@ -50,11 +50,16 @@ function parseArguments(argv: string[]): CliArguments {
   return { command: command ?? "", paths, outputDir, layout, overrides, manifest };
 }
 
+function repositoryName(path: string): string {
+  const lastSegment = path.split("/").filter((part) => part.length > 0).at(-1);
+  return lastSegment.replace(/\.git$/, "");
+}
+
 function resolveSources(arguments_: CliArguments): SourceRepository[] {
   const sources: SourceRepository[] = [];
 
   for (const path of arguments_.paths) {
-    const name = path.split("/").filter((part) => part.length > 0).at(-1);
+    const name = repositoryName(path);
     const override = [...arguments_.overrides.entries()].find(([, overridePath]) => overridePath === path);
     const layoutPrefix = arguments_.layout === "packages" ? "packages/" : "";
     const prefix = override ? `${override[0]}/` : `${layoutPrefix}${name}/`;

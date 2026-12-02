@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { execSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { createGitRepo } from "./fixture.ts";
 import { collectChain } from "../src/collect.ts";
 import { interleave } from "../src/order.ts";
@@ -33,9 +35,10 @@ describe("verify", () => {
   test("tampered final tree fails naming the project", () => {
     const { plan, output } = twoRepoSetup();
     const manifest = buildManifest(plan);
-    execSync(`git commit --allow-empty --amend --no-edit`, { cwd: output, env: { ...process.env, GIT_COMMITTER_DATE: "2026-01-01T12:00:00 +0100" } });
+    writeFileSync(join(output, "alpha", "a.txt"), "TAMPERED");
+    execSync(`git add -A && git commit -qm tamper`, { cwd: output });
 
-    expect(() => verify(manifest, output)).toThrow(/alpha|beta/);
+    expect(() => verify(manifest, output)).toThrow(/alpha/);
   });
 
   test("plan sequence violating manifest order fails", () => {

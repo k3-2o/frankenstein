@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { execSync } from "node:child_process";
+import { join } from "node:path";
 import { createGitRepo } from "./fixture.ts";
 import { collectChain } from "../src/collect.ts";
 import { interleave } from "../src/order.ts";
@@ -60,6 +62,17 @@ describe("replay", () => {
     const betaTipTree = git(repoBeta, "rev-parse HEAD^{tree}").trim();
     expect(git(output, `rev-parse HEAD:alpha`).trim()).toBe(alphaTipTree);
     expect(git(output, `rev-parse HEAD:beta`).trim()).toBe(betaTipTree);
+  });
+
+  test("working tree is checked out with all project files", () => {
+    const repoAlpha = createGitRepo([
+      { message: "alpha one", files: { "a.txt": "a" }, committerDate: "2026-01-01T10:00:00+01:00", authorDate: "2026-01-01T10:00:00+01:00" },
+    ]);
+
+    const plan = interleave([collectChain(repoAlpha, "alpha")]);
+    const output = replay(plan, { alpha: repoAlpha }, { alpha: "alpha/" });
+
+    expect(existsSync(join(output, "alpha", "a.txt"))).toBe(true);
   });
 
   test("same inputs produce identical commit hashes", () => {

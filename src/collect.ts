@@ -14,8 +14,9 @@ interface RawCommit {
   message: string;
 }
 
+const recordSeparator = "\x1e";
 const logFormat = [
-  "%H", "%T", "%P",
+  "%x1e%H", "%T", "%P",
   "%an", "%ae", "%at",
   "%cn", "%ce", "%ct",
   "%B",
@@ -29,16 +30,15 @@ function readChain(repoPath: string): RawCommit[] {
   });
 
   return output
-    .trim()
-    .split("\n")
-    .filter((line) => line.length > 0)
+    .split(recordSeparator)
+    .filter((record) => record.trim().length > 0)
     .map(parseRawCommit);
 }
 
-function parseRawCommit(line: string): RawCommit {
+function parseRawCommit(record: string): RawCommit {
   const unitSeparator = "\x1f";
   const [hash, tree, parents, authorName, authorEmail, authorTimestamp, committerName, committerEmail, committerTimestamp, message] =
-    line.split(unitSeparator);
+    record.trim().split(unitSeparator);
 
   return {
     hash,

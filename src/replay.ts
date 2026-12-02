@@ -151,5 +151,6 @@ export function replay(plan: PlannedCommit[], sourceRepos: Record<string, string
   }
 
   target(`update-ref refs/heads/main ${parentHash}`);
+  target(`checkout -f main`);
   return outputPath;
 }
