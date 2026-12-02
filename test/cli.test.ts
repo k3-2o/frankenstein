@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { execSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { statSync } from "node:fs";
+import { mkdtempSync, statSync } from "node:fs";
 import { createGitRepo } from "./fixture.ts";
 
 const cliPath = join(import.meta.dir, "..", "src", "cli.ts");
@@ -166,6 +166,39 @@ describe("cli", () => {
 
     expect(exitCode).toBe(1);
     expect(stdout).toContain("no manifest at");
+  });
+
+  test("a source path that is not a git repo fails with a readable message", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const notARepo = mkdtempSync(join("/tmp", "notarepo-"));
+
+    const { stdout, exitCode } = runCli([
+      "merge",
+      alpha,
+      notARepo,
+      "-o",
+      join("/tmp", `frankenstein-merge-${Date.now()}`),
+    ]);
+
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain(notARepo);
+  });
+
+  test("a git repo without main fails with a readable message", () => {
+    const alpha = oneCommitRepo("alpha one", "2026-01-01T10:00:00+01:00");
+    const otherBranch = mkdtempSync(join("/tmp", "nomain-"));
+    execSync(`git init -q -b master ${quote(otherBranch)}`);
+
+    const { stdout, exitCode } = runCli([
+      "merge",
+      alpha,
+      otherBranch,
+      "-o",
+      join("/tmp", `frankenstein-merge-${Date.now()}`),
+    ]);
+
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("main");
   });
 
   test("sources remain read-only after merge", () => {

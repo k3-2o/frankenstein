@@ -232,4 +232,9 @@ async function main(): Promise<void> {
 
 import { join } from "node:path";
 
-await main();
+try {
+  await main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}

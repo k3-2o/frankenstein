@@ -28,15 +28,23 @@ const logFormat = [
   "%B",
 ].join("%x1f");
 
-function readChain(repoPath: string): RawCommit[] {
-  const output = execSync(
-    `git log --reverse --format=${shellQuote(logFormat)} main`,
-    {
-      cwd: repoPath,
-      encoding: "utf8",
-      maxBuffer: 1024 * 1024 * 64,
-    },
-  );
+function readChain(repoPath: string, repoName: string): RawCommit[] {
+  let output: string;
+  try {
+    output = execSync(
+      `git log --reverse --format=${shellQuote(logFormat)} main`,
+      {
+        cwd: repoPath,
+        encoding: "utf8",
+        maxBuffer: 1024 * 1024 * 64,
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+  } catch {
+    throw new Error(
+      `repo '${repoName}' (${repoPath}) has no 'main' branch or is not a git repository`,
+    );
+  }
 
   return output
     .split(recordSeparator)
@@ -78,7 +86,8 @@ function shellQuote(value: string): string {
 }
 
 export function collectChain(repoPath: string, repoName?: string): CommitChain {
-  const rawCommits = readChain(repoPath);
+  const name = repoName ?? repoPath;
+  const rawCommits = readChain(repoPath, name);
 
   if (rawCommits.length === 0) {
     throw new Error(`repo '${repoPath}' has no commits on main`);
@@ -90,7 +99,6 @@ export function collectChain(repoPath: string, repoName?: string): CommitChain {
     );
   }
 
-  const name = repoName ?? repoPath;
   const commits: PlannedCommit[] = rawCommits.map((commit, position) => ({
     repoName: name,
     position,
